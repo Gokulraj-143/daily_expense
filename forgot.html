@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Forgot Password</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: Arial
+        }
+
+        body {
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: linear-gradient(135deg, #000, #1a1a1a);
+            color: white
+        }
+
+        .card {
+            width: 360px;
+            padding: 30px;
+            background: #111;
+            border-radius: 12px;
+            box-shadow: 0 0 20px rgba(0, 255, 255, .3);
+            text-align: center
+        }
+
+        input {
+            width: 100%;
+            padding: 12px;
+            margin: 10px 0;
+            border: none;
+            border-radius: 6px
+        }
+
+        button {
+            width: 100%;
+            padding: 12px;
+            margin-top: 15px;
+            background: #00bcd4;
+            border: none;
+            font-weight: bold;
+            border-radius: 6px;
+            cursor: pointer
+        }
+
+        .otp-box {
+            display: none
+        }
+
+        .otp-inputs {
+            display: flex;
+            justify-content: space-between;
+            margin: 15px 0
+        }
+
+        .otp-inputs input {
+            width: 45px;
+            height: 45px;
+            text-align: center;
+            font-size: 18px
+        }
+
+        .timer {
+            color: #00e5ff;
+            margin-top: 10px
+        }
+
+        a {
+            color: #00e5ff;
+            text-decoration: none;
+            display: block;
+            margin-top: 10px
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="card">
+        <h2>Forgot Password</h2>
+
+        <!-- SEND OTP -->
+        <form onsubmit="sendOTP();return false;">
+            <input type="email" id="email" placeholder="Enter Email" required>
+            <button>Send OTP</button>
+        </form>
+
+        <!-- RESET -->
+        <div class="otp-box" id="otpBox">
+            <form onsubmit="resetPassword();return false;">
+
+                <div class="otp-inputs">
+                    <input maxlength="1" oninput="moveNext(this)" onkeydown="moveBack(event,this)">
+                    <input maxlength="1" oninput="moveNext(this)" onkeydown="moveBack(event,this)">
+                    <input maxlength="1" oninput="moveNext(this)" onkeydown="moveBack(event,this)">
+                    <input maxlength="1" oninput="moveNext(this)" onkeydown="moveBack(event,this)">
+                    <input maxlength="1" oninput="moveNext(this)" onkeydown="moveBack(event,this)">
+                    <input maxlength="1" oninput="moveNext(this)" onkeydown="moveBack(event,this)">
+                </div>
+
+                <input type="password" id="newPass" placeholder="New Password" required>
+                <button>Reset Password</button>
+
+                <div class="timer" id="timer"></div>
+                <a href="login.html">← Back to Login</a>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        let OTP = "";
+        let time = 60;
+        let timerInterval;
+        let expired = false;
+
+        function generateOTP() {
+            return Math.floor(100000 + Math.random() * 900000).toString();
+        }
+
+        function sendOTP() {
+            let email = document.getElementById("email").value.trim();
+            if (!email) { alert("Enter Email"); return; }
+
+            OTP = generateOTP();
+            alert("Demo OTP: " + OTP);   // real project la email send pannanum
+
+            document.getElementById("otpBox").style.display = "block";
+            document.querySelector(".otp-inputs input").focus();
+
+            startTimer();
+        }
+
+        function moveNext(el) {
+            if (el.value && el.nextElementSibling) {
+                el.nextElementSibling.focus();
+            }
+        }
+
+        function moveBack(e, el) {
+            if (e.key === "Backspace" && !el.value && el.previousElementSibling) {
+                el.previousElementSibling.focus();
+            }
+        }
+
+        function startTimer() {
+            clearInterval(timerInterval);
+            time = 60; expired = false;
+
+            document.getElementById("timer").innerText = "⏱ 60 sec";
+
+            timerInterval = setInterval(() => {
+                time--;
+                document.getElementById("timer").innerText = "⏱ " + time + " sec";
+                if (time <= 0) {
+                    clearInterval(timerInterval);
+                    expired = true;
+                    document.getElementById("timer").innerText = "OTP Expired";
+                }
+            }, 1000);
+        }
+
+        function resetPassword() {
+            if (expired) { alert("OTP Expired"); return; }
+
+            let otp = "";
+            document.querySelectorAll(".otp-inputs input")
+                .forEach(i => otp += i.value);
+
+            if (otp.length < 6) { alert("Enter full OTP"); return; }
+            if (otp !== OTP) { alert("Wrong OTP"); return; }
+
+            let newPass = document.getElementById("newPass").value.trim();
+            if (!newPass) { alert("Enter new password"); return; }
+
+            let user = JSON.parse(localStorage.getItem("user"));
+            if (!user) {
+                alert("No user found. Please register.");
+                return;
+            }
+
+            user.password = newPass;
+            localStorage.setItem("user", JSON.stringify(user));
+            alert("Password Reset Successful!");
+            window.location.href = "login.html";
+        }
+    </script>
+
+</body>
+
+</html>

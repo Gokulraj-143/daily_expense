@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Daily Expense Tracker | Home</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: Arial, Helvetica, sans-serif;
+        }
+
+        body {
+            min-height: 100vh;
+            overflow: hidden;
+            color: #fff;
+            background: radial-gradient(circle at top, #1b2735, #090a0f);
+        }
+
+        canvas {
+            position: fixed;
+            inset: 0;
+            z-index: -1;
+        }
+
+        header {
+            height: 70px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 40px;
+            background: rgba(0, 0, 0, 0.4);
+            backdrop-filter: blur(10px);
+        }
+
+        header h2 {
+            color: #00eaff;
+        }
+
+        header button {
+            padding: 10px 22px;
+            border-radius: 20px;
+            border: none;
+            background: #00c6ff;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .hero {
+            height: calc(100vh - 70px);
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            padding: 40px;
+            flex-wrap: wrap;
+        }
+
+        .hero-text {
+            max-width: 520px;
+            animation: fadeUp 1.2s ease;
+        }
+
+        @keyframes fadeUp {
+            from {
+                opacity: 0;
+                transform: translateY(40px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .typing {
+            font-size: 3rem;
+            color: #00eaff;
+            min-height: 80px;
+        }
+
+        .hero-text p {
+            margin: 20px 0;
+            color: #ccc;
+            line-height: 1.6;
+        }
+
+        .hero-text button {
+            padding: 14px 30px;
+            border-radius: 30px;
+            border: none;
+            background: linear-gradient(45deg, #00c6ff, #00ffcc);
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: 0 0 25px rgba(0, 255, 255, 0.5);
+        }
+
+        /* 🔥 GLASS CARD */
+        .glass {
+            width: 320px;
+            padding: 25px;
+            border-radius: 20px;
+            background: rgba(255, 255, 255, 0.12);
+            backdrop-filter: blur(14px);
+            box-shadow: 0 0 40px rgba(0, 198, 255, 0.6);
+            animation: float 3s ease-in-out infinite;
+            overflow: hidden;
+        }
+
+        @keyframes float {
+
+            0%,
+            100% {
+                transform: translateY(0);
+            }
+
+            50% {
+                transform: translateY(-15px);
+            }
+        }
+
+        .glass h3 {
+            color: #00eaff;
+            margin-bottom: 15px;
+            text-align: center;
+        }
+
+        /* ✅ FEATURE ANIMATION */
+        .feature {
+            background: rgba(0, 0, 0, 0.4);
+            padding: 10px;
+            margin: 8px 0;
+            border-radius: 10px;
+            font-size: 14px;
+            opacity: 0;
+            transform: translateX(-40px);
+            transition: all 0.6s ease;
+        }
+
+        .feature.show {
+            opacity: 1;
+            transform: translateX(0);
+        }
+    </style>
+</head>
+
+<body>
+
+    <canvas id="stars"></canvas>
+
+    <header>
+        <h2>💸Daily Expense Tracker</h2>
+        <button onclick="goLogin()">Login</button>
+    </header>
+
+    <section class="hero">
+
+        <div class="hero-text">
+            <div class="typing" id="typing"></div>
+
+            <p>
+                Smart way to manage your money.
+                Add daily expenses, upload bills, get reports and control your budget easily.
+            </p>
+
+            <button onclick="goLogin()">Start Tracking 🚀</button>
+        </div>
+
+        <!-- ✅ FEATURES WITH ANIMATION -->
+        <div class="glass">
+            <h3>🔥 Features</h3>
+            <div class="feature">✔ Daily Expense Entry</div>
+            <div class="feature">✔ Voice Input Tamil / English</div>
+            <div class="feature">✔ Bill Upload</div>
+            <div class="feature">✔ PDF Report</div>
+            <div class="feature">✔ Secure Login</div>
+            <div class="feature">✔ Smart Total</div>
+        </div>
+
+    </section>
+
+    <script>
+        function goLogin() {
+            window.location.href = "login.html";
+        }
+
+        /* 👉 TYPING EFFECT */
+        let text = "Daily Expense Tracker System";
+        let i = 0;
+        let typing = document.getElementById("typing");
+
+        function type() {
+            if (i < text.length) {
+                typing.innerHTML += text.charAt(i);
+                i++;
+                setTimeout(type, 80);
+            }
+        }
+        type();
+
+        /* 🌌 PARTICLES */
+        const canvas = document.getElementById("stars");
+        const ctx = canvas.getContext("2d");
+
+        canvas.width = innerWidth;
+        canvas.height = innerHeight;
+
+        let stars = [];
+        for (let i = 0; i < 120; i++) {
+            stars.push({
+                x: Math.random() * canvas.width,
+                y: Math.random() * canvas.height,
+                r: Math.random() * 2,
+                s: Math.random() * 0.5 + 0.2
+            });
+        }
+
+        function animate() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            ctx.fillStyle = "white";
+            stars.forEach(s => {
+                ctx.beginPath();
+                ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+                ctx.fill();
+                s.y += s.s;
+                if (s.y > canvas.height) { s.y = 0; s.x = Math.random() * canvas.width; }
+            });
+            requestAnimationFrame(animate);
+        }
+        animate();
+
+        onresize = () => {
+            canvas.width = innerWidth;
+            canvas.height = innerHeight;
+        }
+
+        /* ✅ FEATURE LINE-BY-LINE ANIMATION (REPEAT) */
+        const features = document.querySelectorAll(".feature");
+        let index = 0;
+
+        function showFeatures() {
+            features.forEach(f => f.classList.remove("show"));
+
+            index = 0;
+            let interval = setInterval(() => {
+                if (index < features.length) {
+                    features[index].classList.add("show");
+                    index++;
+                } else {
+                    clearInterval(interval);
+                    setTimeout(showFeatures, 2000); // repeat again
+                }
+            }, 500);
+        }
+
+        showFeatures();
+    </script>
+
+</body>
+
+</html>

@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Create Account</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: Arial, sans-serif;
+        }
+
+        body {
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: linear-gradient(135deg, #000, #1a1a1a);
+            color: white;
+        }
+
+        .card {
+            width: 360px;
+            padding: 30px;
+            background: #111;
+            border-radius: 12px;
+            box-shadow: 0 0 20px rgba(0, 255, 255, 0.3);
+            text-align: center;
+        }
+
+        h2 {
+            margin-bottom: 20px;
+        }
+
+        input {
+            width: 100%;
+            padding: 12px;
+            margin: 10px 0;
+            border: none;
+            border-radius: 6px;
+        }
+
+        .pass-box {
+            position: relative;
+        }
+
+        .toggle {
+            position: absolute;
+            right: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            cursor: pointer;
+            color: #00e5ff;
+        }
+
+        button {
+            width: 100%;
+            padding: 12px;
+            margin-top: 15px;
+            background: #00bcd4;
+            border: none;
+            font-weight: bold;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #00e5ff;
+        }
+
+        a {
+            display: block;
+            margin-top: 15px;
+            color: #00e5ff;
+            text-decoration: none;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="card">
+        <h2>Create Account</h2>
+
+        <form onsubmit="register(); return false;">
+
+            <input type="text" id="username" placeholder="Username">
+            <input type="email" id="email" placeholder="Email">
+
+            <div class="pass-box">
+                <input type="password" id="pass" placeholder="Password">
+                <span class="toggle" onclick="toggle()">👁</span>
+            </div>
+
+            <button type="submit">Create Account</button>
+
+        </form>
+
+        <a href="login.html">← Back to Login</a>
+    </div>
+
+    <script>
+        function toggle() {
+            let p = document.getElementById("pass");
+            p.type = p.type === "password" ? "text" : "password";
+        }
+
+        function register() {
+            let u = document.getElementById("username").value;
+            let e = document.getElementById("email").value;
+            let p = document.getElementById("pass").value;
+
+            if (!u || !e || !p) {
+                alert("Fill all fields");
+                return;
+            }
+
+            let now = new Date().toLocaleString();
+
+            // user object with last login feature
+            let user = {
+                username: u,
+                email: e,
+                password: p,
+                createdAt: now,
+                lastLogin: "Never"
+            };
+
+            localStorage.setItem("user", JSON.stringify(user));
+
+            alert("Account Created Successfully!");
+            window.location.href = "login.html";
+        }
+    </script>
+
+</body>
+
+</html>

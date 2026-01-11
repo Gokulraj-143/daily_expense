@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Dashboard | Expense Tracker</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+            font-family: Arial
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: linear-gradient(135deg, #0f2027, #203a43, #2c5364);
+            color: #fff;
+        }
+
+        .card {
+            width: 580px;
+            background: rgba(255, 255, 255, .12);
+            backdrop-filter: blur(12px);
+            padding: 25px;
+            border-radius: 14px;
+            box-shadow: 0 0 25px rgba(0, 198, 255, .4);
+            text-align: center;
+        }
+
+        .input-box {
+            position: relative
+        }
+
+        .input-box input {
+            width: 100%;
+            padding: 10px 40px 10px 10px;
+            margin: 6px 0;
+            border: none;
+            border-radius: 6px;
+            background: #222;
+            color: #fff
+        }
+
+        .mic {
+            position: absolute;
+            right: 10px;
+            top: 50%;
+            transform: translateY(-50%);
+            cursor: pointer;
+            font-size: 18px
+        }
+
+        input,
+        select,
+        button {
+            width: 100%;
+            padding: 10px;
+            margin: 6px 0;
+            border: none;
+            border-radius: 6px
+        }
+
+        input,
+        select {
+            background: #222;
+            color: #fff
+        }
+
+        button {
+            background: #00c6ff;
+            font-weight: bold;
+            cursor: pointer
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px
+        }
+
+        th,
+        td {
+            border: 1px solid #555;
+            padding: 6px;
+            font-size: 14px
+        }
+
+        .action-btn {
+            padding: 5px;
+            font-size: 12px
+        }
+
+        .bill-link {
+            color: #00eaff;
+            cursor: pointer
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, .7);
+            justify-content: center;
+            align-items: center
+        }
+
+        .modal img {
+            max-width: 90%;
+            max-height: 90%;
+            border: 4px solid #00eaff;
+            border-radius: 10px
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="card">
+        <h2>Daily Expense Track System</h2>
+        <p id="welcome"></p>
+
+        <div class="input-box">
+            <input id="title" placeholder="Expense Title">
+            <span class="mic" onclick="startVoice()">🎙️</span>
+        </div>
+
+        <input type="number" id="amount" placeholder="Amount">
+        <input type="date" id="date">
+
+        <select id="category">
+            <option value="">Select Category</option>
+            <option>Housing & Utilities</option>
+            <option>Food & Drinks</option>
+            <option>Transportation</option>
+            <option>Health & Medical</option>
+            <option>Income Categories</option>
+            <option>Clothing & Shopping</option>
+            <option>Entertainment & Recreation</option>
+            <option>Education</option>
+            <option>Household & Living</option>
+            <option>Personal & Others</option>
+        </select>
+
+        <input type="file" id="bill" accept="image/*">
+
+        <button onclick="addExpense()">Add / Update Expense</button>
+
+        <h3 id="total">Total: Rs. 0</h3>
+
+        <table>
+            <thead>
+                <tr>
+                    <th>Title</th>
+                    <th>Category</th>
+                    <th>Amount</th>
+                    <th>Date</th>
+                    <th>Bill</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody id="list"></tbody>
+        </table>
+
+        <br>
+        <button onclick="downloadPDF()">Download PDF Report</button>
+        <button onclick="logout()">Logout</button>
+    </div>
+
+    <div class="modal" id="imgModal" onclick="this.style.display='none'">
+        <img id="modalImg">
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+    <script>
+        if (sessionStorage.getItem("loggedIn") !== "true") location.href = "login.html";
+
+        let user = sessionStorage.getItem("currentUser");
+        welcome.innerText = "Welcome, " + user;
+
+        let expenses = JSON.parse(localStorage.getItem("expenses_" + user)) || [];
+        let editIndex = -1;
+
+        /* 🎙️ Voice */
+        let recognition;
+        if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
+            const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+            recognition = new SR();
+            recognition.lang = "ta-IN";
+            recognition.continuous = false;
+
+            recognition.onresult = (e) => {
+                let text = e.results[0][0].transcript.toLowerCase();
+                title.value = text;
+
+                let num = text.match(/\d+/);
+                if (num) amount.value = num[0];
+
+                if (text.includes("food") || text.includes("சாப்பாடு")) category.value = "Food";
+                else if (text.includes("travel") || text.includes("பயணம்")) category.value = "Travel";
+                else if (text.includes("rent") || text.includes("வாடகை")) category.value = "Rent";
+                else if (text.includes("shopping")) category.value = "Shopping";
+
+                date.value = new Date().toISOString().split("T")[0];
+            };
+        }
+
+        function startVoice() {
+            if (recognition) recognition.start();
+        }
+
+        render();
+
+        function addExpense() {
+            let t = title.value, a = amount.value, d = date.value, c = category.value;
+            let f = bill.files[0];
+            if (!t || !a || !d || !c) { alert("Fill all fields"); return; }
+
+            let save = (img) => {
+                let obj = { title: t, amount: +a, date: d, category: c, bill: img || "" };
+                editIndex >= 0 ? expenses[editIndex] = obj : expenses.push(obj);
+                editIndex = -1; store(); clearForm(); render();
+            };
+
+            if (f) {
+                let r = new FileReader();
+                r.onload = () => save(r.result);
+                r.readAsDataURL(f);
+            } else save("");
+        }
+
+        function render() {
+            list.innerHTML = ""; let tot = 0;
+            expenses.forEach((e, i) => {
+                tot += e.amount;
+                list.innerHTML += `
+<tr>
+<td>${e.title}</td>
+<td>${e.category}</td>
+<td>Rs. ${e.amount}</td>
+<td>${e.date}</td>
+<td>${e.bill ? `<span class="bill-link" onclick="viewImg(${i})">View</span>` : "—"}</td>
+<td>
+<button class="action-btn" onclick="editExp(${i})">Edit</button>
+<button class="action-btn" onclick="del(${i})">Delete</button>
+</td>
+</tr>`;
+            });
+            total.innerText = "Total: Rs. " + tot;
+        }
+
+        function viewImg(i) {
+            modalImg.src = expenses[i].bill;
+            imgModal.style.display = "flex";
+        }
+
+        function editExp(i) {
+            let e = expenses[i];
+            title.value = e.title; amount.value = e.amount; date.value = e.date; category.value = e.category;
+            editIndex = i;
+        }
+
+        function del(i) {
+            if (confirm("Delete expense?")) {
+                expenses.splice(i, 1); store(); render();
+            }
+        }
+
+        function store() {
+            localStorage.setItem("expenses_" + user, JSON.stringify(expenses));
+        }
+
+        function clearForm() {
+            title.value = amount.value = date.value = category.value = ""; bill.value = "";
+        }
+
+        /* 📄 PDF WITH IMAGE */
+        function downloadPDF() {
+            const { jsPDF } = window.jspdf;
+            let pdf = new jsPDF();
+            let y = 20;
+
+            pdf.setFontSize(16);
+            pdf.text("Daily Expense Report", 105, 12, { align: "center" });
+
+            let totalAmt = 0;
+
+            expenses.forEach(e => {
+                if (y > 250) {
+                    pdf.addPage();
+                    y = 20;
+                }
+
+                pdf.rect(10, y, 190, 40);
+
+                pdf.setFontSize(11);
+                pdf.text("Title : " + e.title, 15, y + 10);
+                pdf.text("Category : " + e.category, 15, y + 17);
+                pdf.text("Date : " + e.date, 15, y + 24);
+                pdf.text("Amount : Rs. " + e.amount, 15, y + 31);
+
+                if (e.bill) {
+                    pdf.addImage(e.bill, "JPEG", 140, y + 8, 40, 24);
+                }
+
+                totalAmt += e.amount;
+                y += 45;
+            });
+
+            if (y > 260) {
+                pdf.addPage();
+                y = 30;
+            }
+
+            pdf.setFontSize(14);
+            pdf.text("Total Expense : Rs. " + totalAmt, 105, y + 10, { align: "center" });
+            pdf.save("Expense_Report.pdf");
+        }
+
+        function logout() {
+            sessionStorage.clear();
+            location.href = "login.html";
+        }
+    </script>
+
+</body>
+
+</html>
